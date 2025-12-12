@@ -1,0 +1,5 @@
+{
+  "name": "CV Builder",
+  "description": "A professional resume builder powered by Gemini AI. Create, enhance, and export your CV with intelligent suggestions for summaries, work experience, and skills.",
+  "requestFramePermissions": []
+}

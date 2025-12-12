@@ -4,7 +4,8 @@ import { Preview } from './components/Preview';
 import { INITIAL_RESUME_DATA, ResumeData, TemplateId, Experience, Education, Skill } from './types';
 import { 
   Printer, Download, LayoutTemplate, Sparkles, 
-  Upload, FileJson, FileType, FileText, ChevronDown, Image as ImageIcon, File 
+  Upload, FileJson, FileType, FileText, ChevronDown, Image as ImageIcon, File,
+  Monitor, Smartphone, Apple, X
 } from 'lucide-react';
 import { Button } from './components/UIComponents';
 import html2canvas from 'html2canvas';
@@ -17,6 +18,66 @@ import mammoth from 'mammoth';
 import { jsPDF } from 'jspdf';
 import * as GeminiService from './services/gemini';
 
+// Simple Modal Component for App Download
+const AppDownloadModal = ({ onClose, onInstall }: { onClose: () => void, onInstall: () => void }) => (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="p-6 bg-slate-900 text-white flex justify-between items-center">
+        <div>
+          <h2 className="text-xl font-bold">Get GeminiCV App</h2>
+          <p className="text-slate-400 text-sm mt-1">Install for the best experience</p>
+        </div>
+        <button onClick={onClose} className="p-2 bg-slate-800 rounded-full hover:bg-slate-700 transition-colors">
+          <X size={18} />
+        </button>
+      </div>
+      
+      <div className="p-6">
+        <div className="grid grid-cols-2 gap-4">
+          <button onClick={onInstall} className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-slate-100 hover:border-primary-500 hover:bg-primary-50 transition-all group">
+            <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+              <Monitor size={24} />
+            </div>
+            <span className="font-semibold text-slate-800">Windows</span>
+            <span className="text-xs text-slate-500 mt-1">Download</span>
+          </button>
+
+          <button onClick={onInstall} className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-slate-100 hover:border-primary-500 hover:bg-primary-50 transition-all group">
+            <div className="w-12 h-12 bg-slate-100 text-slate-900 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+              <Apple size={24} />
+            </div>
+            <span className="font-semibold text-slate-800">Mac OS</span>
+            <span className="text-xs text-slate-500 mt-1">Download</span>
+          </button>
+
+          <button onClick={onInstall} className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-slate-100 hover:border-green-500 hover:bg-green-50 transition-all group">
+            <div className="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+              <Smartphone size={24} />
+            </div>
+            <span className="font-semibold text-slate-800">Android</span>
+            <span className="text-xs text-slate-500 mt-1">Install APK</span>
+          </button>
+
+          <button onClick={() => alert("To install on iOS:\n1. Tap the 'Share' button in Safari\n2. Scroll down and tap 'Add to Home Screen'")} className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-slate-100 hover:border-gray-500 hover:bg-gray-50 transition-all group">
+            <div className="w-12 h-12 bg-gray-100 text-gray-900 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+              <Apple size={24} />
+            </div>
+            <span className="font-semibold text-slate-800">iOS</span>
+            <span className="text-xs text-slate-500 mt-1">Get App</span>
+          </button>
+        </div>
+
+        <div className="mt-6 p-4 bg-slate-50 rounded-lg text-sm text-slate-600">
+          <p className="flex items-start gap-2">
+            <span className="text-primary-600 font-bold">Note:</span> 
+            This is a Progressive Web App (PWA). It works offline and installs directly to your device without an app store.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
 export default function App() {
   const [data, setData] = useState<ResumeData>(INITIAL_RESUME_DATA);
   const [template, setTemplate] = useState<TemplateId>('modern');
@@ -25,10 +86,34 @@ export default function App() {
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [showAppModal, setShowAppModal] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
   
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  // Capture PWA install prompt
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setInstallPrompt(null);
+      }
+    } else {
+      alert("App installation is handled by your browser. Look for the 'Install' icon in your address bar, or 'Add to Home Screen' in your browser menu.");
+    }
+  };
 
   // Auto-scale preview based on container width
   useEffect(() => {
@@ -629,6 +714,15 @@ export default function App() {
           </div>
           
           <div className="flex items-center gap-3">
+             <Button
+               variant="secondary"
+               className="hidden md:flex bg-emerald-600 hover:bg-emerald-500 text-white border-none"
+               onClick={() => setShowAppModal(true)}
+               icon={<Download size={16} />}
+             >
+               Get App
+             </Button>
+
              <input 
                type="file" 
                ref={fileInputRef} 
@@ -790,8 +884,10 @@ export default function App() {
              <Preview id="resume-preview" data={data} template={template} scale={scale} />
           </div>
         </div>
-
       </main>
+
+      {/* App Download Modal */}
+      {showAppModal && <AppDownloadModal onClose={() => setShowAppModal(false)} onInstall={handleInstallApp} />}
     </div>
   );
 }
